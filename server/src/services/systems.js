@@ -1,6 +1,6 @@
 import { checkSystem } from '@faultline/engine';
 import mongoose from 'mongoose';
-import { ApiError, notFound } from '../errors.js';
+import { changedElsewhere, notFound } from '../errors.js';
 import { System } from '../models/System.js';
 
 export async function listSystems() {
@@ -35,13 +35,7 @@ export async function updateSystem(id, { revision, ...input }) {
     { returnDocument: 'after' },
   ).lean();
 
-  if (!saved) {
-    throw new ApiError(
-      409,
-      'changed-elsewhere',
-      `This system was changed since you opened it. You have revision ${revision}, and the latest is ${current.revision}.`,
-    );
-  }
+  if (!saved) throw changedElsewhere(revision, current.revision);
   return present(saved);
 }
 

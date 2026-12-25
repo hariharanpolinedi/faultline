@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { addExampleSystem } from './seed.js';
+import { createJobQueue } from './worker/jobQueue.js';
 
 try {
   await mongoose.connect(config.mongodbUri, { serverSelectionTimeoutMS: 5000 });
@@ -13,7 +14,8 @@ try {
 }
 await addExampleSystem();
 
-const server = createApp().listen(config.port, (error) => {
+const jobs = createJobQueue();
+const server = createApp({ jobs }).listen(config.port, (error) => {
   if (error) {
     console.error(`Could not use port ${config.port}: ${error.code}`);
     process.exit(1);
@@ -23,6 +25,7 @@ const server = createApp().listen(config.port, (error) => {
 
 async function stop() {
   server.close();
+  await jobs.close();
   await mongoose.disconnect();
   process.exit(0);
 }

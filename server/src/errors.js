@@ -9,3 +9,10 @@ export class ApiError extends Error {
 }
 
 export const notFound = (what) => new ApiError(404, 'not-found', `This ${what} does not exist.`);
+
+export const changedElsewhere = (yours, latest) =>
+  new ApiError(
+    409,
+    'changed-elsewhere',
+    `This system was changed since you opened it. You have revision ${yours}, and the latest is ${latest}.`,
+  );

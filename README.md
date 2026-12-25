@@ -4,7 +4,7 @@
 
 Faultline is a MERN app that simulates an outage in a system you describe, shows whether the system recovers, and lets you test which single change brings it back.
 
-> Status: in development. The simulation engine and the API for systems work; saved runs and the screens come next.
+> Status: in development. The simulation engine and the API for systems, runs and comparisons work; the screens come next.
 
 ## Set up
 

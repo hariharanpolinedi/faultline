@@ -8,7 +8,8 @@ import { useDatabase } from './database.js';
 
 useDatabase();
 
-const api = request(createApp());
+// These routes never run a simulation, so they need no job queue.
+const api = request(createApp({ jobs: null }));
 const example = () => ({ name: 'Shop', ...structuredClone(checkoutSystem) });
 const create = async () => (await api.post('/api/systems').send(example()).expect(201)).body;
 
