@@ -39,6 +39,16 @@ Only record what really happened. Add each entry when it happens.
 - **How it was checked:** Claude broke the engine on purpose in 9 ways, one at a time, such as counting late answers as successes, forgetting rejected requests and never freeing a worker. The tests failed every time, as they should.
 - **Result:** No bug found. The checks showed that the tests can catch this kind of mistake.
 
+### 3. Review of saving a system (25 Dec 2026)
+
+- **Problem:** Two people can edit the same system. Neither should lose a change without being told.
+- **Prompt:** "Review server/src/services/systems.js. If two people save the same system at the same moment, can one change be lost? Also check what happens if the system is deleted during a save. Don't change any code."
+- **What Code0 suggested:** It said the revision check lets only one of two saves succeed. It also said a system deleted during a save is handled, because `getSystem` will not find it.
+- **Accepted:** The first point. A test that sends 8 saves at once confirms that exactly 1 succeeds and the other 7 get a 409 error.
+- **Rejected:** The second point. `getSystem` ran before the save, so a delete between the two steps was missed. The person was told that the system "was changed", with a revision that no longer existed.
+- **How it was checked:** Claude helped write a test that deletes the system just before the save reaches MongoDB. It failed with 409 instead of 404. A second test showed that the revision in the error message could also be out of date.
+- **Result:** The save now runs first, and the system is looked up only if nothing was saved. This removed one database read from every successful save. Both tests pass.
+
 ## Other AI tools
 
 - Claude: helped with planning and architecture, and wrote the starter files, the simulation engine and the API, with their tests.

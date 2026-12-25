@@ -66,6 +66,31 @@ describe('saving changes', () => {
     expect((await api.get(`/api/systems/${id}`)).body.revision).toBe(2);
   });
 
+  /** Lets something else happen just before the save reaches MongoDB. */
+  function justBeforeSaving(action) {
+    const save = System.findOneAndUpdate.bind(System);
+    vi.spyOn(System, 'findOneAndUpdate').mockImplementationOnce((...args) => ({
+      lean: async () => {
+        await action();
+        return save(...args).lean();
+      },
+    }));
+  }
+
+  it('answers 404 when the system is deleted during the save', async () => {
+    const { id } = await create();
+    justBeforeSaving(() => System.deleteOne({ _id: id }));
+    await api.put(`/api/systems/${id}`).send({ ...example(), revision: 1 }).expect(404);
+    expect(await System.countDocuments()).toBe(0);
+  });
+
+  it('names the latest revision when someone else saves first', async () => {
+    const { id } = await create();
+    justBeforeSaving(() => System.updateOne({ _id: id }, { revision: 5 }));
+    const { body } = await api.put(`/api/systems/${id}`).send({ ...example(), revision: 1 }).expect(409);
+    expect(body.error.message).toContain('the latest is 5');
+  });
+
   it('deletes a system', async () => {
     const { id } = await create();
     await api.delete(`/api/systems/${id}`).expect(204);

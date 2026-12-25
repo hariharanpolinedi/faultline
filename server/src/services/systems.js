@@ -27,16 +27,19 @@ export async function createSystem(input) {
  */
 export async function updateSystem(id, { revision, ...input }) {
   checkSystem(input);
-  const current = await getSystem(id);
+  if (!mongoose.isValidObjectId(id)) throw notFound('system');
 
   const saved = await System.findOneAndUpdate(
     { _id: id, revision },
     { $set: input, $inc: { revision: 1 } },
     { returnDocument: 'after' },
   ).lean();
+  if (saved) return present(saved);
 
-  if (!saved) throw changedElsewhere(revision, current.revision);
-  return present(saved);
+  // Nothing was saved. Look only now, so the answer describes the system as it
+  // is: getSystem gives a 404 if it was deleted, otherwise the revision is old.
+  const latest = await getSystem(id);
+  throw changedElsewhere(revision, latest.revision);
 }
 
 export async function deleteSystem(id) {
