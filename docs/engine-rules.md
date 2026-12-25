@@ -1,5 +1,7 @@
 # Engine rules
 
+> Built so far: one service. Services that call other services come next.
+
 The engine is a pure function: `simulate(system, scenario, seed)`. The same input always gives the same result. It never uses Express, MongoDB or the clock.
 
 ## Order of each 10 ms step
@@ -18,6 +20,8 @@ The engine is a pure function: `simulate(system, scenario, seed)`. The same inpu
 - A late reply is ignored. It cannot turn a failed attempt into a success.
 - A retry is a new attempt by the same customer request, never a new customer.
 - Every call has its own timeout and retry limit, including the customer's call.
+- The pause before a retry starts at 100 ms and doubles each time. It then varies from 50% to 150%, so customers do not all retry together.
+- An answer that arrives exactly on the deadline counts. An attempt turned away by a full queue fails at once.
 - A service that calls two others calls them one after the other and stops at the first failure.
 - Traffic is generated first, from its own random stream, so changing a setting never changes the traffic.
 
