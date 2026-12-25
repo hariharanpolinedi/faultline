@@ -12,10 +12,13 @@ export const LIMITS = {
   attemptsPerRun: 500000,
 };
 
+/** The input is wrong, not the engine. The API turns this into a 400 answer. */
+export class InputError extends RangeError {}
+
 /** Throws unless `value` is a finite number from `min` to `max`. */
 export function requireNumber(name, value, min, max) {
   if (!Number.isFinite(value) || value < min || value > max) {
-    throw new RangeError(`${name} must be a number from ${min} to ${max}, but was ${value}`);
+    throw new InputError(`${name} must be a number from ${min} to ${max}, but was ${value}`);
   }
 }
 
@@ -23,6 +26,6 @@ export function requireNumber(name, value, min, max) {
 export function requireWholeNumber(name, value, min, max) {
   requireNumber(name, value, min, max);
   if (!Number.isInteger(value)) {
-    throw new RangeError(`${name} must be a whole number, but was ${value}`);
+    throw new InputError(`${name} must be a whole number, but was ${value}`);
   }
 }

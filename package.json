@@ -6,14 +6,17 @@
   "description": "Outage recovery simulator: why an app stays down after the fault is fixed.",
   "license": "MIT",
   "workspaces": [
-    "engine"
+    "engine",
+    "server"
   ],
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "test": "vitest run",
-    "demo": "node engine/demo.js"
+    "demo": "node engine/demo.js",
+    "db": "npm run db -w server",
+    "dev:server": "npm run dev -w server"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

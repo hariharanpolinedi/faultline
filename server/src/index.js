@@ -1,0 +1,30 @@
+import mongoose from 'mongoose';
+import { createApp } from './app.js';
+import { config } from './config.js';
+import { addExampleSystem } from './seed.js';
+
+try {
+  await mongoose.connect(config.mongodbUri, { serverSelectionTimeoutMS: 5000 });
+} catch (error) {
+  // Do not print the address: it can contain a password.
+  console.error(`Could not connect to MongoDB: ${error.name}`);
+  console.error('Start one with "npm run db" in another terminal, or set MONGODB_URI in .env.');
+  process.exit(1);
+}
+await addExampleSystem();
+
+const server = createApp().listen(config.port, (error) => {
+  if (error) {
+    console.error(`Could not use port ${config.port}: ${error.code}`);
+    process.exit(1);
+  }
+  console.log(`Faultline API: http://localhost:${config.port}/api/systems`);
+});
+
+async function stop() {
+  server.close();
+  await mongoose.disconnect();
+  process.exit(0);
+}
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
