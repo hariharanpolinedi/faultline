@@ -8,7 +8,7 @@ Faultline is a MERN app that simulates an outage in a system you describe, shows
 
 ## Run the tests
 
-Needs Node.js 20 or newer.
+Needs Node.js 22 (22.12 or later) or 24.
 
 ```bash
 npm install

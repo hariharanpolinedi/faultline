@@ -16,6 +16,20 @@ describe('generateArrivals', () => {
     expect(generateArrivals({ ...traffic, requestsPerSecond: 0 })).toEqual([]);
   });
 
+  it.each([
+    ['rate is infinite', { requestsPerSecond: Infinity }],
+    ['rate is not a number', { requestsPerSecond: NaN }],
+    ['rate is negative', { requestsPerSecond: -1 }],
+    ['rate is over the limit', { requestsPerSecond: 201 }],
+    ['duration is infinite', { durationMs: Infinity }],
+    ['duration is not a number', { durationMs: NaN }],
+    ['duration is over the limit', { durationMs: 300001 }],
+    ['seed is missing', { seed: undefined }],
+    ['seed is not a whole number', { seed: 1.5 }],
+  ])('rejects the input when the %s', (_, change) => {
+    expect(() => generateArrivals({ ...traffic, ...change })).toThrow(RangeError);
+  });
+
   it('keeps every arrival in order and inside the run', () => {
     const arrivals = generateArrivals(traffic);
     expect(arrivals.every((time) => time >= 0 && time < traffic.durationMs)).toBe(true);

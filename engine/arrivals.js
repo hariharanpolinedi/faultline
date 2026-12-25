@@ -1,3 +1,4 @@
+import { LIMITS, requireNumber } from './limits.js';
 import { createRandom, exponential } from './random.js';
 
 /**
@@ -7,7 +8,9 @@ import { createRandom, exponential } from './random.js';
  * cannot change the traffic.
  */
 export function generateArrivals({ requestsPerSecond, durationMs, seed }) {
-  if (requestsPerSecond <= 0) return [];
+  requireNumber('requestsPerSecond', requestsPerSecond, 0, LIMITS.requestsPerSecond);
+  requireNumber('durationMs', durationMs, 0, LIMITS.durationMs);
+  if (requestsPerSecond === 0) return [];
 
   const random = createRandom(seed, 'arrivals');
   const averageGapMs = 1000 / requestsPerSecond;

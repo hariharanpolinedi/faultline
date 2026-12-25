@@ -31,4 +31,8 @@ describe('exponential', () => {
     expect(total / 20000).toBeGreaterThan(97);
     expect(total / 20000).toBeLessThan(103);
   });
+
+  it.each([0, -5, NaN, Infinity])('rejects a mean of %s', (mean) => {
+    expect(() => exponential(createRandom(1, 'work'), mean)).toThrow(RangeError);
+  });
 });

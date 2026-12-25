@@ -16,6 +16,9 @@ function hashLabel(label) {
  * changes the numbers in another. The generator is mulberry32.
  */
 export function createRandom(seed, label) {
+  if (!Number.isInteger(seed)) {
+    throw new RangeError(`seed must be a whole number, but was ${seed}`);
+  }
   let state = (seed ^ hashLabel(label)) >>> 0;
 
   return function next() {
@@ -28,5 +31,8 @@ export function createRandom(seed, label) {
 
 /** A random wait whose average is `mean`. Short waits are common, long ones rare. */
 export function exponential(random, mean) {
+  if (!Number.isFinite(mean) || mean <= 0) {
+    throw new RangeError(`mean must be a finite number above 0, but was ${mean}`);
+  }
   return -Math.log(1 - random()) * mean;
 }
