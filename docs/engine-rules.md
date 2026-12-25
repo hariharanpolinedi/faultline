@@ -1,13 +1,11 @@
 # Engine rules
 
-> Built so far: one service. Services that call other services come next.
-
 The engine is a pure function: `simulate(system, scenario, seed)`. The same input always gives the same result. It never uses Express, MongoDB or the clock.
 
 ## Order of each 10 ms step
 
 1. Start or end the fault.
-2. Finish completed work and free its workers.
+2. Finish completed work: call the next service, or reply and free the worker.
 3. Expire timeouts and schedule retries.
 4. Admit new requests and due retries. Reject them if the queue is full.
 5. Give waiting work to free workers, oldest first.

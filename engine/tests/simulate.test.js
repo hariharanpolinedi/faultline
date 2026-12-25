@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { slowPayments } from '../examples.js';
 import { simulate } from '../simulate.js';
-import { oneService, slowCheckout } from './helpers.js';
+import { checkoutChain, oneService, slowCheckout } from './helpers.js';
 
-const settings = [
-  ['many retries', oneService()],
-  ['no retries', oneService({ call: { retries: 0 } })],
-  ['a short queue', oneService({ service: { queueLimit: 50 } })],
-  ['few workers', oneService({ service: { workers: 3 } })],
+const cases = [
+  ['many retries', oneService(), slowCheckout],
+  ['no retries', oneService({ call: { retries: 0 } }), slowCheckout],
+  ['a short queue', oneService({ service: { queueLimit: 50 } }), slowCheckout],
+  ['few workers', oneService({ service: { workers: 3 } }), slowCheckout],
+  ['a chain', checkoutChain(), slowPayments],
+  ['a chain with retries on every call', checkoutChain({
+    calls: { website: { retries: 3 }, orders: { retries: 3 } },
+  }), slowPayments],
 ];
 
 describe('rules that hold in every run', () => {
-  it.each(settings)('adds up and respects its limits with %s', (_, system) => {
-    const { perSecond, summary } = simulate(system, slowCheckout, 1);
-    const [service] = system.services;
-    const [call] = system.calls;
+  it.each(cases)('adds up and respects its limits with %s', (_, system, scenario) => {
+    const { perSecond, summary } = simulate(system, scenario, 1);
 
     // Count unfinished customers separately, so this check cannot pass by definition.
     const unfinished = perSecond.reduce(
@@ -21,24 +24,32 @@ describe('rules that hold in every run', () => {
     expect(summary.succeeded + summary.failed + unfinished).toBe(summary.requests);
     expect(unfinished).toBeGreaterThanOrEqual(0);
 
-    expect(perSecond.every((s) => s.busyWorkers <= service.workers)).toBe(true);
-    expect(perSecond.every((s) => s.queueLength <= service.queueLimit)).toBe(true);
-    expect(summary.attempts).toBeLessThanOrEqual(summary.requests * (call.retries + 1));
+    for (const { key, workers, queueLimit } of system.services) {
+      const seconds = perSecond.map((second) => second.services[key]);
+      expect(seconds.every((s) => s.busyWorkers >= 0 && s.busyWorkers <= workers)).toBe(true);
+      expect(seconds.every((s) => s.queueLength <= queueLimit)).toBe(true);
+    }
+
+    const customerCall = system.calls.find((call) => call.from === 'customer');
+    expect(summary.services[customerCall.to].attempts)
+      .toBeLessThanOrEqual(summary.requests * (customerCall.retries + 1));
   });
 
   it('gives the same result for the same input and seed', () => {
-    expect(simulate(oneService(), slowCheckout, 5)).toEqual(simulate(oneService(), slowCheckout, 5));
+    expect(simulate(checkoutChain(), slowPayments, 5))
+      .toEqual(simulate(checkoutChain(), slowPayments, 5));
   });
 
   it('keeps the traffic identical when a setting changes', () => {
-    const traffic = settings.map(([, system]) =>
-      simulate(system, slowCheckout, 1).perSecond.map((second) => second.arrived));
+    const traffic = cases.map(([, system, scenario]) =>
+      simulate(system, { ...scenario, durationMs: 60000 }, 1).perSecond.map((s) => s.arrived));
     traffic.forEach((arrived) => expect(arrived).toEqual(traffic[0]));
   });
 
   it('does nothing when there is no traffic', () => {
     const { summary, verdict } = simulate(oneService(), { ...slowCheckout, requestsPerSecond: 0 }, 1);
-    expect(summary).toMatchObject({ requests: 0, attempts: 0, successRate: null });
+    expect(summary).toMatchObject({ requests: 0, successRate: null });
+    expect(summary.services.checkout.attempts).toBe(0);
     expect(verdict.status).toBe('unhealthy-before-fault');
   });
 
@@ -60,8 +71,8 @@ describe('queueing theory', () => {
     let seconds = 0;
     for (let seed = 1; seed <= 40; seed += 1) {
       for (const second of simulate(system, scenario, seed).perSecond) {
-        busy += second.busyWorkers;
-        waiting += second.queueLength;
+        busy += second.services.checkout.busyWorkers;
+        waiting += second.services.checkout.queueLength;
         seconds += 1;
       }
     }
@@ -71,23 +82,23 @@ describe('queueing theory', () => {
 });
 
 describe('the question Faultline asks', () => {
-  const verdicts = (change) =>
-    [1, 2, 3, 4, 5].map((seed) => simulate(oneService(change), slowCheckout, seed).verdict.status);
+  const verdicts = (change) => [1, 2, 3, 4, 5].map(
+    (seed) => simulate(checkoutChain(change), slowPayments, seed).verdict.status);
 
-  it('stays down after the fault ends when customers keep retrying', () => {
-    expect(verdicts({})).toEqual(Array(5).fill('not-recovered'));
+  it.each([
+    ['nothing changes', {}],
+    ['every service gets double the workers', {
+      services: { website: { workers: 120 }, orders: { workers: 120 }, payments: { workers: 20 } },
+    }],
+  ])('stays down after the fault ends when %s', (_, change) => {
+    expect(verdicts(change)).toEqual(Array(5).fill('not-recovered'));
   });
 
-  it('is not saved by doubling the workers', () => {
-    expect(verdicts({ service: { workers: 20 } })).toEqual(Array(5).fill('not-recovered'));
-  });
-
-  it('recovers with a queue limit of 50', () => {
-    expect(verdicts({ service: { queueLimit: 50 } })).toEqual(Array(5).fill('recovered'));
-  });
-
-  it('recovers when customers do not retry', () => {
-    expect(verdicts({ call: { retries: 0 } })).toEqual(Array(5).fill('recovered'));
+  it.each([
+    ['payments gets a queue limit of 50', { services: { payments: { queueLimit: 50 } } }],
+    ['customers do not retry', { calls: { customer: { retries: 0 } } }],
+  ])('recovers when %s', (_, change) => {
+    expect(verdicts(change)).toEqual(Array(5).fill('recovered'));
   });
 });
 
@@ -101,6 +112,25 @@ describe('invalid input', () => {
     ['a call to another service', { call: { to: 'missing' } }],
   ])('rejects %s', (_, change) => {
     expect(() => simulate(oneService(change), slowCheckout, 1)).toThrow(RangeError);
+  });
+
+  const call = (from, to) => ({ from, to, timeoutMs: 1000, retries: 0 });
+  it.each([
+    ['a circle', [call('payments', 'orders')], 'orders -> payments -> orders'],
+    ['a service calling itself', [call('orders', 'orders')], 'orders -> orders'],
+    ['a repeated call', [call('orders', 'payments')], 'listed twice'],
+    ['two customer calls', [call('customer', 'orders')], 'exactly one'],
+    ['a call from an unknown service', [call('missing', 'orders')], 'missing'],
+  ])('rejects %s', (_, extraCalls, message) => {
+    const system = checkoutChain();
+    system.calls.push(...extraCalls);
+    expect(() => simulate(system, slowPayments, 1)).toThrow(message);
+  });
+
+  it('rejects a service that nothing calls', () => {
+    const system = checkoutChain();
+    system.calls.pop();
+    expect(() => simulate(system, slowPayments, 1)).toThrow('nothing calls: payments');
   });
 
   it.each([

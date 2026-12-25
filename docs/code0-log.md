@@ -30,7 +30,16 @@ Only record what really happened. Add each entry when it happens.
 - **How it was checked:** Claude helped run each claim in a small script. Both loops were still going after 2,000,000 steps. One detail was wrong: Code0 said a missing seed turns the starting value into 0. It really acts like seed 0, and each label still gets its own numbers. Tests for the bad inputs were written first and failed, then passed after the fix.
 - **Result:** 13 new tests, 24 in total, all passing.
 
+### 2. Review of the one-service engine (25 Dec 2026)
+
+- **Problem:** If the engine counts a request twice or loses one, every result is wrong but still looks believable.
+- **Prompt:** "Review engine/simulate.js and engine/verdict.js against docs/engine-rules.md. Is any request counted twice or lost? Does the step order match the rules? Don't change any code."
+- **What Code0 suggested:** Nothing to change. It answered in one sentence: no requests are counted twice or lost, and the step order matches the rules.
+- **Accepted or rejected:** Accepted, but only after checking, because the answer gave no evidence.
+- **How it was checked:** Claude broke the engine on purpose in 9 ways, one at a time, such as counting late answers as successes, forgetting rejected requests and never freeing a worker. The tests failed every time, as they should.
+- **Result:** No bug found. The checks showed that the tests can catch this kind of mistake.
+
 ## Other AI tools
 
-- Claude: helped with planning and architecture, and wrote the starter files and the first engine code and the one-service simulation, with their tests.
+- Claude: helped with planning and architecture, and wrote the starter files and the simulation engine, with their tests.
 - ChatGPT: helped review the project idea and the architecture.

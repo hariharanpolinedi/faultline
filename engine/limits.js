@@ -1,5 +1,6 @@
 // The largest inputs the engine accepts. They keep every run short and finite.
 export const LIMITS = {
+  services: 6,
   requestsPerSecond: 200,
   durationMs: 300000,
   workers: 1000,

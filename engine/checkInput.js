@@ -1,21 +1,26 @@
 import { LIMITS, requireNumber, requireWholeNumber } from './limits.js';
 
-/** For now a system is one service, called by the customer. */
-export function checkSystem({ services, calls }) {
-  if (services.length !== 1 || calls.length !== 1) {
-    throw new RangeError('this version of the engine supports one service and one call');
-  }
-  const [service] = services;
-  const [call] = calls;
-  if (call.from !== 'customer' || call.to !== service.key) {
-    throw new RangeError('the call must go from the customer to the service');
-  }
+export const CUSTOMER = 'customer';
 
-  requireWholeNumber('workers', service.workers, 1, LIMITS.workers);
-  requireNumber('workMs', service.workMs, 1, LIMITS.workMs);
-  requireWholeNumber('queueLimit', service.queueLimit, 1, LIMITS.queueLimit);
-  requireNumber('timeoutMs', call.timeoutMs, 10, LIMITS.timeoutMs);
-  requireWholeNumber('retries', call.retries, 0, LIMITS.retries);
+/** Throws a RangeError that names the first problem found in a system. */
+export function checkSystem({ services, calls }) {
+  if (services.length < 1 || services.length > LIMITS.services) {
+    throw new RangeError(`a system needs 1 to ${LIMITS.services} services`);
+  }
+  services.forEach(checkService);
+
+  const keys = new Set(services.map((service) => service.key));
+  if (keys.size < services.length) throw new RangeError('two services have the same key');
+  if (keys.has(CUSTOMER)) throw new RangeError(`a service cannot use the key "${CUSTOMER}"`);
+
+  calls.forEach((call) => checkCall(call, keys));
+  if (new Set(calls.map(nameOf)).size < calls.length) {
+    throw new RangeError('the same call is listed twice');
+  }
+  if (calls.filter((call) => call.from === CUSTOMER).length !== 1) {
+    throw new RangeError('the customer must call exactly one service');
+  }
+  checkRoutes(calls, keys);
 }
 
 export function checkScenario({ requestsPerSecond, durationMs, fault }, services) {
@@ -31,4 +36,39 @@ export function checkScenario({ requestsPerSecond, durationMs, fault }, services
   requireNumber('fault.startMs', fault.startMs, 10000, durationMs);
   requireNumber('fault.durationMs', fault.durationMs, 0, durationMs - fault.startMs);
   requireNumber('fault.slowFactor', fault.slowFactor, 1, LIMITS.slowFactor);
+}
+
+const nameOf = (call) => `${call.from} -> ${call.to}`;
+
+function checkService({ key, workers, workMs, queueLimit }) {
+  requireWholeNumber(`${key}.workers`, workers, 1, LIMITS.workers);
+  requireNumber(`${key}.workMs`, workMs, 1, LIMITS.workMs);
+  requireWholeNumber(`${key}.queueLimit`, queueLimit, 1, LIMITS.queueLimit);
+}
+
+function checkCall(call, keys) {
+  if (call.from !== CUSTOMER && !keys.has(call.from)) {
+    throw new RangeError(`a call starts at an unknown service: ${call.from}`);
+  }
+  if (!keys.has(call.to)) throw new RangeError(`a call goes to an unknown service: ${call.to}`);
+  requireNumber(`${nameOf(call)} timeoutMs`, call.timeoutMs, 10, LIMITS.timeoutMs);
+  requireWholeNumber(`${nameOf(call)} retries`, call.retries, 0, LIMITS.retries);
+}
+
+/** Follows every route from the customer to find circles and services nobody calls. */
+function checkRoutes(calls, keys) {
+  const reached = new Set();
+
+  function follow(key, route) {
+    if (route.includes(key)) {
+      const circle = [...route.slice(route.indexOf(key)), key];
+      throw new RangeError(`the calls go in a circle: ${circle.join(' -> ')}`);
+    }
+    reached.add(key);
+    calls.filter((call) => call.from === key).forEach((call) => follow(call.to, [...route, key]));
+  }
+
+  follow(CUSTOMER, []);
+  const unused = [...keys].filter((key) => !reached.has(key));
+  if (unused.length > 0) throw new RangeError(`nothing calls: ${unused.join(', ')}`);
 }
