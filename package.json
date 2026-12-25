@@ -1,0 +1,20 @@
+{
+  "name": "faultline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Outage recovery simulator: why an app stays down after the fault is fixed.",
+  "license": "MIT",
+  "workspaces": [
+    "engine"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
