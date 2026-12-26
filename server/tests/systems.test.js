@@ -8,8 +8,8 @@ import { useDatabase } from './database.js';
 
 useDatabase();
 
-// These routes never run a simulation, so they need no job queue.
-const api = request(createApp({ jobs: null }));
+// These routes never run a simulation, so the other services can be left out.
+const api = request(createApp({}));
 const example = () => ({ name: 'Shop', ...structuredClone(checkoutSystem) });
 const create = async () => (await api.post('/api/systems').send(example()).expect(201)).body;
 

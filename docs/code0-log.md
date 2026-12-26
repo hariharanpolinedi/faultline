@@ -65,5 +65,5 @@ Only record what really happened. Add each entry when it happens.
 
 ## Other AI tools
 
-- Claude: helped with planning and architecture, and wrote the starter files, the simulation engine, the API and the screens, with their tests.
+- Claude: helped with planning and architecture, and wrote the starter files, the engine, the API and the screens, with their tests. It also ran most of the checks described above.
 - ChatGPT: helped review the project idea and the architecture.

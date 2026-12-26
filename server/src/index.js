@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { addExampleSystem } from './seed.js';
+import { createMapService } from './services/maps.js';
+import { createRunService } from './services/runs.js';
 import { createJobQueue } from './worker/jobQueue.js';
 
 try {
@@ -15,13 +17,16 @@ try {
 await addExampleSystem();
 
 const jobs = createJobQueue();
-const server = createApp({ jobs }).listen(config.port, (error) => {
+const maps = createMapService(jobs);
+const server = createApp({ runs: createRunService(jobs), maps }).listen(config.port, (error) => {
   if (error) {
     console.error(`Could not use port ${config.port}: ${error.code}`);
     process.exit(1);
   }
   console.log(`Faultline API is ready at http://localhost:${config.port}/api/systems`);
 });
+
+maps.resumeMaps().catch((error) => console.error('Could not continue the safety maps:', error));
 
 async function stop() {
   server.close();

@@ -98,3 +98,17 @@ export function measure(run) {
     rejected,
   };
 }
+
+/** Says how long an outage the system survives every time, at the traffic of its own run. */
+export function describeMap(map, requestsPerSecond) {
+  const cells = map.cells
+    .filter((cell) => cell.traffic === requestsPerSecond)
+    .sort((a, b) => a.faultSeconds - b.faultSeconds);
+  const firstUnsafe = cells.findIndex((cell) => cell.recovered < map.seeds.length);
+  const start = `At ${requestsPerSecond} customers per second, it`;
+
+  if (cells.length === 0) return '';
+  if (firstUnsafe === -1) return `${start} recovered from every outage tested, up to ${cells.at(-1).faultSeconds} s.`;
+  if (firstUnsafe === 0) return `${start} did not always recover, even from a ${cells[0].faultSeconds} s outage.`;
+  return `${start} always recovered from outages up to ${cells[firstUnsafe - 1].faultSeconds} s, but not from ${cells[firstUnsafe].faultSeconds} s.`;
+}

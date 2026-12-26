@@ -28,13 +28,7 @@ export function createRunService(jobs) {
    */
   async function createVariant(baselineId, requestedChange) {
     const baseline = await getRun(baselineId);
-    if (baseline.engineVersion !== ENGINE_VERSION) {
-      throw new ApiError(
-        409,
-        'old-engine',
-        'This run was made by an older version of the engine. Run it again before comparing.',
-      );
-    }
+    requireCurrentEngine(baseline);
 
     const { system, change } = applyChange(baseline.system, requestedChange);
     return simulateAndSave({
@@ -62,7 +56,17 @@ export function createRunService(jobs) {
   return { createRun, createVariant, getRun, listRuns };
 }
 
-async function getRun(id) {
+/** Results from different versions of the engine cannot be compared fairly. */
+export function requireCurrentEngine(run) {
+  if (run.engineVersion === ENGINE_VERSION) return;
+  throw new ApiError(
+    409,
+    'old-engine',
+    'This run was made by an older version of the engine. Run it again first.',
+  );
+}
+
+export async function getRun(id) {
   const run = mongoose.isValidObjectId(id) && (await Run.findById(id).lean());
   if (!run) throw notFound('run');
   return present(run);

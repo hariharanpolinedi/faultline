@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api/api.js';
 import { Notice } from '../components/Notice.jsx';
 import { NumberField } from '../components/NumberField.jsx';
+import { SafetyMap } from '../components/SafetyMap.jsx';
 import { SystemDiagram } from '../components/SystemDiagram.jsx';
 import { TimelineChart } from '../components/TimelineChart.jsx';
 import { Verdict } from '../components/Verdict.jsx';
@@ -201,6 +202,13 @@ function Result({ run, onCompare }) {
         state={perSecond[second]}
         faultyService={isDuring(fault, second) ? fault.service : null}
       />
+
+      <h3>How big an outage can it survive?</h3>
+      <p className="explain">
+        This repeats the outage at other traffic levels and lengths. Each box counts how many of 5
+        runs recovered.
+      </p>
+      <SafetyMap run={run} />
     </section>
   );
 }

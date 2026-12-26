@@ -13,6 +13,19 @@ describe('job queue', () => {
     expect(finished).toEqual(['done a', 'done b', 'done c']);
   });
 
+  it('lets normal jobs go before background jobs', async () => {
+    queue = createJobQueue({ workerFile });
+    const finished = [];
+    const run = async (job, options) => { await queue.run(job, options); finished.push(job); };
+    await Promise.all([
+      run('running'),
+      run('map 1', { background: true }),
+      run('map 2', { background: true }),
+      run('person'),
+    ]);
+    expect(finished).toEqual(['running', 'person', 'map 1', 'map 2']);
+  });
+
   it.each(['crash', 'exit'])('fails only the job that made the worker %s', async (bad) => {
     queue = createJobQueue({ workerFile });
     const results = await Promise.allSettled([queue.run('a'), queue.run(bad), queue.run('b')]);

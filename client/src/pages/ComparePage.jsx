@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api/api.js';
 import { Notice } from '../components/Notice.jsx';
 import { NumberField } from '../components/NumberField.jsx';
+import { SafetyMap } from '../components/SafetyMap.jsx';
 import { TimelineChart } from '../components/TimelineChart.jsx';
 import { ShortVerdict, Verdict } from '../components/Verdict.jsx';
 import {
@@ -209,6 +210,13 @@ function SideBySide({ baseline, variant }) {
         second={second}
         onSecond={setSecond}
       />
+
+      <h3>How big an outage can each one survive?</h3>
+      <p className="explain">Each box counts how many of 5 runs recovered.</p>
+      <div className="map-pair">
+        <div><p>Before</p><SafetyMap run={baseline} /></div>
+        <div><p>After</p><SafetyMap run={variant} /></div>
+      </div>
     </section>
   );
 }

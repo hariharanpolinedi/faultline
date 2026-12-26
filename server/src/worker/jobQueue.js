@@ -4,28 +4,31 @@ import { ApiError } from '../errors.js';
 const SIMULATION_WORKER = new URL('./simulationWorker.js', import.meta.url);
 
 /**
- * Gives jobs to one worker thread, one at a time, in the order they came.
+ * Gives jobs to one worker thread, one at a time. Someone is waiting for a
+ * normal job, so those go before background jobs such as safety maps.
  * If the worker crashes, only the job it was doing fails. The next job starts a new worker.
  */
 export function createJobQueue({ workerFile = SIMULATION_WORKER, maxWaiting = 50 } = {}) {
   const waiting = [];
+  const waitingInBackground = [];
   let current = null;
   let worker = null;
 
   /** Resolves with the worker's answer. */
-  function run(input) {
-    if (waiting.length >= maxWaiting) {
+  function run(input, { background = false } = {}) {
+    if (!background && waiting.length >= maxWaiting) {
       throw new ApiError(503, 'busy', 'Too many simulations are waiting. Try again soon.');
     }
     return new Promise((resolve, reject) => {
-      waiting.push({ input, resolve, reject });
+      (background ? waitingInBackground : waiting).push({ input, resolve, reject });
       startNext();
     });
   }
 
   function startNext() {
-    if (current || waiting.length === 0) return;
-    current = waiting.shift();
+    if (current) return;
+    current = waiting.shift() ?? waitingInBackground.shift() ?? null;
+    if (!current) return;
     worker ??= startWorker();
     worker.postMessage(current.input);
   }

@@ -3,13 +3,14 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { Run } from '../src/models/Run.js';
+import { createRunService } from '../src/services/runs.js';
 import { createJobQueue } from '../src/worker/jobQueue.js';
 import { useDatabase } from './database.js';
 
 useDatabase();
 
 const jobs = createJobQueue();
-const api = request(createApp({ jobs }));
+const api = request(createApp({ runs: createRunService(jobs) }));
 afterAll(() => jobs.close());
 
 let system;

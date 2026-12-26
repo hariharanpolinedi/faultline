@@ -42,4 +42,8 @@ export const api = {
   getRun: (id) => send('GET', `/runs/${id}`),
   createRun: (run) => send('POST', '/runs', run),
   createVariant: (runId, change) => send('POST', `/runs/${runId}/variants`, { change }),
+
+  findMap: async (runId) => (await send('GET', `/maps?runId=${runId}`))[0] ?? null,
+  getMap: (id) => send('GET', `/maps/${id}`),
+  startMap: (runId) => send('POST', `/runs/${runId}/maps`),
 };

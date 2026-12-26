@@ -2,7 +2,7 @@ import { checkoutSystem, simulate, slowPayments } from '@faultline/engine';
 import { describe, expect, it } from 'vitest';
 import { niceTop } from '../src/components/TimelineChart.jsx';
 import {
-  describeChange, describeVerdict, lastSeconds, listSettings, measure,
+  describeChange, describeMap, describeVerdict, lastSeconds, listSettings, measure,
 } from '../src/lib/describe.js';
 import { layOut } from '../src/lib/diagramLayout.js';
 
@@ -73,5 +73,20 @@ describe('diagram layout', () => {
   it('still draws a draft whose calls go in a circle', () => {
     const calls = [...checkoutSystem.calls, { from: 'payments', to: 'website' }];
     expect(layOut({ ...checkoutSystem, calls }).places.size).toBe(4);
+  });
+});
+
+describe('safety map in words', () => {
+  const map = (recovered) => ({
+    seeds: [1, 2, 3, 4, 5],
+    cells: recovered.map((count, i) => ({ traffic: 80, faultSeconds: [1, 5, 20][i], recovered: count })),
+  });
+
+  it.each([
+    [[5, 5, 5], 'recovered from every outage tested, up to 20 s.'],
+    [[5, 3, 0], 'always recovered from outages up to 1 s, but not from 5 s.'],
+    [[2, 0, 0], 'did not always recover, even from a 1 s outage.'],
+  ])('describes %j', (recovered, words) => {
+    expect(describeMap(map(recovered), 80)).toContain(words);
   });
 });

@@ -182,3 +182,28 @@ thead th { font-size: 0.9rem; font-weight: 500; color: var(--ink-soft); padding:
   nav button { padding: 12px 12px 9px; }
   main { padding: 24px 16px 60px; }
 }
+
+/* Safety map: one hue, darker for more recoveries. The count is always written too. */
+.map { padding: 16px; background: var(--paper); }
+.map table { width: auto; border-collapse: separate; border-spacing: 2px; }
+.map-summary { font-weight: 600; margin-bottom: 12px; }
+.map-note { margin-top: 10px; font-size: 0.9rem; color: var(--ink-soft); }
+.map thead th { padding: 0 4px 4px; text-align: center; vertical-align: bottom; }
+.map thead th:first-child { max-width: 90px; text-align: left; line-height: 1.25; }
+.map tbody th { padding-right: 12px; text-align: right; font-weight: 500; }
+.box { min-width: 62px; height: 40px; padding: 0 6px; text-align: center; font-size: 0.9rem; white-space: nowrap; }
+.box-waiting { background: #f0f3f4; }
+.box-overloaded {
+  color: var(--ink);
+  background: repeating-linear-gradient(135deg, #e6ebed 0 5px, #f7f9f9 5px 10px);
+}
+.box-0 { background: #f1f4f5; }
+.box-1 { background: #dbe9f4; }
+.box-2 { background: #b9d5eb; }
+.box-3 { background: #8fbce0; }
+.box-4 { background: #2f79b9; color: #fff; }
+.box-5 { background: #17578d; color: #fff; }
+.is-this-run { outline: 3px solid var(--ink); outline-offset: -1px; }
+.map-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.map-pair > div > p { margin-bottom: 4px; color: var(--ink-soft); }
+@media (max-width: 720px) { .map-pair { grid-template-columns: minmax(0, 1fr); } }
