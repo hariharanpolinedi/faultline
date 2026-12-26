@@ -4,7 +4,7 @@
 
 Faultline is a MERN app that simulates an outage in a system you describe, shows whether the system recovers, and lets you test which single change brings it back.
 
-> Status: in development. The simulation engine and the API for systems, runs and comparisons work; the screens come next.
+> Status: in development. You can build a system, run an outage and compare changes. The safety map comes next.
 
 ## Set up
 
@@ -14,18 +14,15 @@ Needs Node.js 22 (22.12 or later) or 24. You do not need to install MongoDB: the
 npm install
 ```
 
-## Run the API
-
-Use two terminals.
+## Run the app
 
 ```bash
-npm run db           # terminal 1: starts MongoDB
-npm run dev:server   # terminal 2: starts the API
+npm run dev
 ```
 
-Then open http://localhost:4000/api/systems. A new database starts with one example system.
+This starts MongoDB, the API and the screens together. Open http://localhost:5173. A new database starts with one example system. Press Ctrl+C to stop everything.
 
-To use your own MongoDB instead, copy `.env.example` to `.env`, set `MONGODB_URI` and skip `npm run db`.
+To use your own MongoDB, copy `.env.example` to `.env`, set `MONGODB_URI`, and run `npm run build` and then `npm start`. The whole app is then at http://localhost:4000.
 
 ## Run the tests
 

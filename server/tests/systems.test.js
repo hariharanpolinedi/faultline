@@ -107,6 +107,8 @@ describe('errors', () => {
     const { body } = await api.post('/api/systems').send(system).expect(400);
 
     expect(Object.keys(body.error.fields).sort()).toEqual(['body', 'calls.1.retries', 'services.0.workers']);
+    expect(body.error.fields['services.0.workers']).toBe('Enter 1 or more.');
+    expect(body.error.fields['calls.1.retries']).toBe('Enter a number.');
     expect(await System.countDocuments()).toBe(0);
   });
 

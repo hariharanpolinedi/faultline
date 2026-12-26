@@ -5,7 +5,7 @@ import { addExampleSystem } from './seed.js';
 import { createJobQueue } from './worker/jobQueue.js';
 
 try {
-  await mongoose.connect(config.mongodbUri, { serverSelectionTimeoutMS: 5000 });
+  await mongoose.connect(config.mongodbUri, { serverSelectionTimeoutMS: 15000 });
 } catch (error) {
   // Do not print the address: it can contain a password.
   console.error(`Could not connect to MongoDB: ${error.name}`);
@@ -20,7 +20,7 @@ const server = createApp({ jobs }).listen(config.port, (error) => {
     console.error(`Could not use port ${config.port}: ${error.code}`);
     process.exit(1);
   }
-  console.log(`Faultline API: http://localhost:${config.port}/api/systems`);
+  console.log(`Faultline API is ready at http://localhost:${config.port}/api/systems`);
 });
 
 async function stop() {
