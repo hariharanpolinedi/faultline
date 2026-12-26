@@ -49,6 +49,20 @@ Only record what really happened. Add each entry when it happens.
 - **How it was checked:** Claude helped write a test that deletes the system just before the save reaches MongoDB. It failed with 409 instead of 404. A second test showed that the revision in the error message could also be out of date.
 - **Result:** The save now runs first, and the system is looked up only if nothing was saved. This removed one database read from every successful save. Both tests pass.
 
+### 4. Review of how the screens handle slow answers and double clicks (26 Dec 2026)
+
+- **Problem:** A slow answer from the server should never replace a newer one, and an impatient click should not start the same work twice.
+- **Prompt:** "Review client/src/lib/useLoaded.js, client/src/pages/RunPage.jsx and client/src/pages/ComparePage.jsx. Can a slow, old answer replace a newer one on screen? Can clicking a button twice cause a problem? Don't change any code."
+- **What Code0 suggested:**
+  1. An old list of results can replace a newer one on the Compare screen.
+  2. Pressing Enter sends the form again while its button is disabled, which creates duplicate runs.
+  3. If someone picks another result while a new one is running, their choice is lost when it finishes.
+- **How it was checked:** Claude helped test each claim in a real browser, with the server's answers delayed on purpose.
+- **Rejected:** Claims 1 and 2. The old list arrived late and was ignored, because `useLoaded` returns nothing for an old key. Pressing Enter 5 times, or double-clicking, sent 1 request: browsers do not submit a form while its submit button is disabled.
+- **Accepted:** Claim 3. The person's choice is now kept.
+- **Found while checking:** Code0 missed a worse case. Switching to another system while a run was in progress opened the old system's result under the new system's name. A finished run now changes the page only if its screen is still open.
+- **Result:** Both problems were reproduced in the browser, fixed and tested again.
+
 ## Other AI tools
 
 - Claude: helped with planning and architecture, and wrote the starter files, the simulation engine, the API and the screens, with their tests.

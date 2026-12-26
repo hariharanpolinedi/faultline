@@ -7,6 +7,7 @@ import { TimelineChart } from '../components/TimelineChart.jsx';
 import { Verdict } from '../components/Verdict.jsx';
 import { describeVerdict, formatShare, lastSeconds, nameOf } from '../lib/describe.js';
 import { useLoaded } from '../lib/useLoaded.js';
+import { useStillOpen } from '../lib/useStillOpen.js';
 
 // Every run has 20 calm seconds first, then the fault, then time to recover.
 const FAULT_START_MS = 20000;
@@ -20,6 +21,7 @@ export function RunPage({ system, hasDraft, runId, go, onReload }) {
   const [problem, setProblem] = useState(null);
   const [running, setRunning] = useState(false);
   const [runsMade, setRunsMade] = useState(0);
+  const isStillOpen = useStillOpen();
 
   const earlier = useLoaded(`${system.id} ${runsMade}`, () => api.listRuns(system.id));
   const opened = useLoaded(runId, () => api.getRun(runId));
@@ -49,7 +51,7 @@ export function RunPage({ system, hasDraft, runId, go, onReload }) {
         },
       });
       setRunsMade((count) => count + 1);
-      go({ run: made.id });
+      if (isStillOpen()) go({ run: made.id });
     } catch (error) {
       setProblem(error);
     } finally {

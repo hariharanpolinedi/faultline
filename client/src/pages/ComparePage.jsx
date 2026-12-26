@@ -57,12 +57,14 @@ function Comparison({ baseline }) {
       setProblem({ message: 'Enter a new value first.' });
       return;
     }
+    const chosenBefore = chosenId;
     setRunning(true);
     setProblem(null);
     try {
       const run = await api.createVariant(baseline.id, { ...setting.target, value: Number(value) });
       setMade((count) => count + 1);
-      setChosenId(run.id);
+      // Show the new result, unless another one was chosen while this was running.
+      setChosenId((chosenNow) => (chosenNow === chosenBefore ? run.id : chosenNow));
       setValue('');
     } catch (error) {
       setProblem(error);
